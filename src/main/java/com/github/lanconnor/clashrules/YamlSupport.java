@@ -18,6 +18,14 @@ import java.util.Map;
  */
 final class YamlSupport {
 
+    /**
+     * 单个 YAML 文档允许的最大字符数。
+     *
+     * <p>SnakeYAML 2.x 默认上限 3 MiB，而上游 SynlenceLab 的 China 列表本地化后
+     * 约 11 万条规则、超过 3 MiB，校验读取时需要放宽。</p>
+     */
+    private static final int CODE_POINT_LIMIT = 200 * 1024 * 1024;
+
     private YamlSupport() {
     }
 
@@ -31,6 +39,7 @@ final class YamlSupport {
     static Object load(Path path) throws IOException {
         LoaderOptions options = new LoaderOptions();
         options.setAllowDuplicateKeys(true);
+        options.setCodePointLimit(CODE_POINT_LIMIT);
         Yaml yaml = new Yaml(new SafeConstructor(options));
         try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             return yaml.load(reader);
