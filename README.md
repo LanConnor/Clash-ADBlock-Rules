@@ -276,6 +276,27 @@ dist/
 客户端只加一个地址，节点和规则都自动更新。前提是机场提供 Clash 格式订阅；
 Shadowrocket 的 `ss://` base64 订阅不是 Clash 格式，拉不了。
 
+### 方案 C：在 Clash App 的「规则集」里直接导入
+
+[Clash](https://apps.apple.com/app/id6794257189)（iPhone / iPad / Mac）的「规则集」支持直接添加链接：
+`dist/` 下各变体的规则集文件都是标准 Clash `payload` YAML，粘贴链接即可导入，
+App 会自动下载并保持更新，不用整份配置。
+
+以「白名单 + 去广告」为例，在「添加规则集」里依次添加（规则类型选 **Classical**、格式选 **YAML**，
+每个规则集的出口策略在详情页设置）：
+
+- 广告拦截（策略：**拦截**）：`https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/common/adblock.yaml`
+- 直连（**直连**）：`https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/whitelist-ad/direct.yaml`
+- 代理（**代理**）：`https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/whitelist-ad/proxy.yaml`
+- 直连（第二段，**直连**）：`https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/whitelist-ad/direct-2.yaml`
+
+添加顺序就是匹配顺序（广告拦截 → 直连 → 代理 → 直连第二段），
+最后在规则方案里补上 `GEOIP,CN,DIRECT`、内网 `IP-CIDR` 直连和 `MATCH,代理` 兜底。
+
+其他变体不要照抄路径：每个变体具体用哪些规则集文件、分别是什么出口策略，
+见 `dist/index.json` 里该变体的 `providers` 与 `config.yaml` 的 `rules`（部分变体共用同一份规则集文件）。
+国内拉不动 raw 时，把前缀换成 jsDelivr（`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist`）。
+
 ## 部署状态
 
 - `main` = 代码与工作流，`dist` = 构建产物（永远只有 1 个提交）。
