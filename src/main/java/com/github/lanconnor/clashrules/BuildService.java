@@ -149,8 +149,8 @@ public class BuildService {
                 System.out.println("[!] 跳过 " + variant.id() + "：没解析到规则");
                 continue;
             }
-            boolean ipv6 = "true".equalsIgnoreCase(
-                    Utils.strip(String.valueOf(conf.general().getOrDefault("ipv6", "false"))));
+            // 上游 [General] 默认 ipv6 = false；本仓库生成的配置统一默认开启 IPv6
+            boolean ipv6 = true;
 
             Plan plan = planRules(conf.rules(), group);
             for (String type : Utils.sortedCopy(plan.dropped().keySet())) {

@@ -312,7 +312,8 @@ Shadowrocket 的 `ss://` base64 订阅不是 Clash 格式，拉不了。
 - **第三方规则集**：blackmatrix7 的清单自动换成同仓库的 Clash 版本远程引用（不落库、不再分发）；
   iab0x00 的 AI 列表没有 Clash 版，构建时抓下来本地化（80 条，包含 `DOMAIN-WILDCARD`）。
 - **已知差异**：所有 `IP-CIDR` 统一补 `no-resolve`（内网直连规则需要；代价是广告 IP 规则
-  只对直连 IP 生效，不参与域名解析后的匹配）；`[General]` 的 `ipv6` 开关会带到生成配置；
+  只对直连 IP 生效，不参与域名解析后的匹配）；生成的配置默认开启 IPv6（顶层与 `dns` 段均为
+  `ipv6: true`），不跟随上游的 `ipv6 = false`；
   源文件的 `[Host]`、`skip-proxy`、`[URL Rewrite]` 和 `[MITM]` 在 Clash 里没有直接对应，
   不做转换（`[URL Rewrite]` 只是 google.cn 的 302，`[MITM]` 是配套项，不影响去广告）。
 

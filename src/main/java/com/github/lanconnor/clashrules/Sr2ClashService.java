@@ -88,8 +88,8 @@ public class Sr2ClashService {
         if (conf.rules().isEmpty()) {
             throw new IllegalStateException("[!] 没解析到任何规则，检查文件是否为 [Rule] 格式的 .conf");
         }
-        boolean ipv6 = "true".equalsIgnoreCase(
-                Utils.strip(String.valueOf(conf.general().getOrDefault("ipv6", "false"))));
+        // 上游 [General] 默认 ipv6 = false；生成的配置统一默认开启 IPv6
+        boolean ipv6 = true;
 
         BuildResult built = buildRules(conf.rules(), group, dedupe);
         System.out.printf("[*] 解析到 %d 条规则，去重后 %d 条 (REJECT=%d DIRECT=%d 代理=%d)%n",
