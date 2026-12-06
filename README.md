@@ -41,22 +41,201 @@ https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/config.yaml
 配一次以后自动更新。**注意：配置里只有一个占位节点，不能直接当带节点的订阅用**，
 节点接入方式见下方「客户端怎么用」。
 
-| 变体 | 分类 | 说明 | 完整订阅地址 |
+每个变体的地址列里有两条完整地址：第一条是 GitHub raw，第二条是 jsDelivr（国内直连更稳）。
+需要一键复制时，点开表格下方的折叠区，代码块右上角有复制按钮。
+jsDelivr 走分支地址，缓存最长 12 小时，规则最多滞后半天。
+
+| 变体 | 分类 | 说明 | 完整订阅地址（raw / jsDelivr） |
 |---|---|---|---|
-| 白名单 + 去广告 ★ | 白名单 | top500 里可直连的走直连，其余境外站点走代理，同时拦截广告。日常最通用的选择。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/whitelist-ad/config.yaml` |
-| 白名单 | 白名单 | 同上，但不含广告拦截规则。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/whitelist/config.yaml` |
-| 黑名单 + 去广告 | 黑名单 | 只代理 GFWList 命中的站点，其余（含国内）全部直连，同时拦截广告。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/banlist-ad/config.yaml` |
-| 黑名单 | 黑名单 | 同上，但不含广告拦截规则。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/banlist/config.yaml` |
-| 国内外划分 + 去广告 | 国内外划分 | 按 GeoIP 划内外：境外一律代理，国内直连，同时拦截广告。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/cnip-ad/config.yaml` |
-| 国内外划分 | 国内外划分 | 同上，但不含广告拦截规则。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/cnip/config.yaml` |
-| 回国 + 去广告 | 回国 | 反过来的逻辑：国内站点走代理、境外直连。给海外用户访问国内服务用。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/backcn-ad/config.yaml` |
-| 回国 | 回国 | 同上，但不含广告拦截规则。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/backcn/config.yaml` |
-| 全局直连 + 去广告 | 特殊规则 | 所有流量直连，只借这份配置的广告拦截能力。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/direct-ad/config.yaml` |
-| 全局代理 + 去广告 | 特殊规则 | 所有流量走代理，只有广告域名被拦。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/proxy-ad/config.yaml` |
-| 仅去广告 | 特殊规则 | 只拦广告，其余全部直连。上游没有兜底规则，这里补了 MATCH,DIRECT。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/ad-only/config.yaml` |
-| 综合版 | 特殊规则 | 上游另一套合并规则，黑白名单混合，行为与白名单版接近。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/adb/config.yaml` |
-| 懒人配置 | 懒人 | 39 条粗粒度规则，不依赖任何外部规则集，体积最小。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/lazy/config.yaml` |
-| 懒人配置（含策略组） | 懒人 | 39 条规则 + AI、流媒体、游戏平台、微软谷歌苹果等 17 个独立分流组。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/lazy-group/config.yaml` |
+| 白名单 + 去广告 ★ | 白名单 | top500 里可直连的走直连，其余境外站点走代理，同时拦截广告。日常最通用的选择。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/whitelist-ad/config.yaml`<br>`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/whitelist-ad/config.yaml` |
+| 白名单 | 白名单 | 同上，但不含广告拦截规则。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/whitelist/config.yaml`<br>`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/whitelist/config.yaml` |
+| 黑名单 + 去广告 | 黑名单 | 只代理 GFWList 命中的站点，其余（含国内）全部直连，同时拦截广告。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/banlist-ad/config.yaml`<br>`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/banlist-ad/config.yaml` |
+| 黑名单 | 黑名单 | 同上，但不含广告拦截规则。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/banlist/config.yaml`<br>`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/banlist/config.yaml` |
+| 国内外划分 + 去广告 | 国内外划分 | 按 GeoIP 划内外：境外一律代理，国内直连，同时拦截广告。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/cnip-ad/config.yaml`<br>`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/cnip-ad/config.yaml` |
+| 国内外划分 | 国内外划分 | 同上，但不含广告拦截规则。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/cnip/config.yaml`<br>`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/cnip/config.yaml` |
+| 回国 + 去广告 | 回国 | 反过来的逻辑：国内站点走代理、境外直连。给海外用户访问国内服务用。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/backcn-ad/config.yaml`<br>`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/backcn-ad/config.yaml` |
+| 回国 | 回国 | 同上，但不含广告拦截规则。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/backcn/config.yaml`<br>`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/backcn/config.yaml` |
+| 全局直连 + 去广告 | 特殊规则 | 所有流量直连，只借这份配置的广告拦截能力。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/direct-ad/config.yaml`<br>`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/direct-ad/config.yaml` |
+| 全局代理 + 去广告 | 特殊规则 | 所有流量走代理，只有广告域名被拦。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/proxy-ad/config.yaml`<br>`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/proxy-ad/config.yaml` |
+| 仅去广告 | 特殊规则 | 只拦广告，其余全部直连。上游没有兜底规则，这里补了 `MATCH,DIRECT`。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/ad-only/config.yaml`<br>`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/ad-only/config.yaml` |
+| 综合版 | 特殊规则 | 上游另一套合并规则，黑白名单混合，行为与白名单版接近。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/adb/config.yaml`<br>`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/adb/config.yaml` |
+| 懒人配置 | 懒人 | 39 条粗粒度规则，不依赖任何外部规则集，体积最小。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/lazy/config.yaml`<br>`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/lazy/config.yaml` |
+| 懒人配置（含策略组） | 懒人 | 39 条规则 + AI、流媒体、游戏平台、微软谷歌苹果等 17 个独立分流组。 | `https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/lazy-group/config.yaml`<br>`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/lazy-group/config.yaml` |
+
+<details>
+<summary>一键复制订阅地址（点开）</summary>
+
+每个变体两条地址：先 GitHub raw，后 jsDelivr（国内直连更稳）。
+
+**白名单 + 去广告 ★**
+
+GitHub raw：
+```
+https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/whitelist-ad/config.yaml
+```
+
+jsDelivr：
+```
+https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/whitelist-ad/config.yaml
+```
+
+**白名单**
+
+GitHub raw：
+```
+https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/whitelist/config.yaml
+```
+
+jsDelivr：
+```
+https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/whitelist/config.yaml
+```
+
+**黑名单 + 去广告**
+
+GitHub raw：
+```
+https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/banlist-ad/config.yaml
+```
+
+jsDelivr：
+```
+https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/banlist-ad/config.yaml
+```
+
+**黑名单**
+
+GitHub raw：
+```
+https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/banlist/config.yaml
+```
+
+jsDelivr：
+```
+https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/banlist/config.yaml
+```
+
+**国内外划分 + 去广告**
+
+GitHub raw：
+```
+https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/cnip-ad/config.yaml
+```
+
+jsDelivr：
+```
+https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/cnip-ad/config.yaml
+```
+
+**国内外划分**
+
+GitHub raw：
+```
+https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/cnip/config.yaml
+```
+
+jsDelivr：
+```
+https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/cnip/config.yaml
+```
+
+**回国 + 去广告**
+
+GitHub raw：
+```
+https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/backcn-ad/config.yaml
+```
+
+jsDelivr：
+```
+https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/backcn-ad/config.yaml
+```
+
+**回国**
+
+GitHub raw：
+```
+https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/backcn/config.yaml
+```
+
+jsDelivr：
+```
+https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/backcn/config.yaml
+```
+
+**全局直连 + 去广告**
+
+GitHub raw：
+```
+https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/direct-ad/config.yaml
+```
+
+jsDelivr：
+```
+https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/direct-ad/config.yaml
+```
+
+**全局代理 + 去广告**
+
+GitHub raw：
+```
+https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/proxy-ad/config.yaml
+```
+
+jsDelivr：
+```
+https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/proxy-ad/config.yaml
+```
+
+**仅去广告**
+
+GitHub raw：
+```
+https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/ad-only/config.yaml
+```
+
+jsDelivr：
+```
+https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/ad-only/config.yaml
+```
+
+**综合版**
+
+GitHub raw：
+```
+https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/adb/config.yaml
+```
+
+jsDelivr：
+```
+https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/adb/config.yaml
+```
+
+**懒人配置**
+
+GitHub raw：
+```
+https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/lazy/config.yaml
+```
+
+jsDelivr：
+```
+https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/lazy/config.yaml
+```
+
+**懒人配置（含策略组）**
+
+GitHub raw：
+```
+https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/lazy-group/config.yaml
+```
+
+jsDelivr：
+```
+https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/lazy-group/config.yaml
+```
+
+</details>
 
 ## 产物结构
 

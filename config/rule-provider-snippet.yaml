@@ -5,7 +5,7 @@
 # 示例用的是「白名单 + 去广告」变体（whitelist-ad）。换别的变体时，
 # 按 dist/index.json 里该变体的 providers 和 config.yaml 的 rules 顺序替换。
 # 不同变体的片段数量不同，例如 banlist-ad 是 proxy / proxy-2 两段。
-# 可用变体见 https://github.com/LanConnor/Clash-ADBlock-Rules#变体一览
+# 可用变体见 https://github.com/LanConnor/Clash-ADBlock-Rules#变体一览完整地址
 # ============================================================
 
 # 1) 追加到配置顶层的 rule-providers（和你已有的合并）
