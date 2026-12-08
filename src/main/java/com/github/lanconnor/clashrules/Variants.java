@@ -52,9 +52,9 @@ final class Variants {
             new Entry("adb", "sr_adb.conf", "综合版", "特殊规则",
                     "上游另一套合并规则，黑白名单混合，行为与白名单版接近。", false),
             new Entry("lazy", "lazy.conf", "懒人配置", "懒人",
-                    "39 条粗粒度规则，不依赖任何外部规则集，体积最小。", false),
+                    "34 条按应用大类划分的 RULE-SET 规则 + GEOIP/兜底，规则清单来自 SynlenceLab（构建时本地化）。", false),
             new Entry("lazy-group", "lazy_group.conf", "懒人配置（含策略组）", "懒人",
-                    "39 条规则 + AI、流媒体、游戏平台、微软谷歌苹果等 17 个独立分流组。", false)
+                    "同上，另含 AI、流媒体、游戏平台、微软谷歌苹果等 17 个独立分流组。", false)
     );
 
     private static final Map<String, String> GROUP_MAP = new LinkedHashMap<>();

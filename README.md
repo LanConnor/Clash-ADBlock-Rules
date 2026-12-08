@@ -32,9 +32,6 @@ https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/config.yaml
 整体换成 `https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist`，后面的路径不变。
 分支地址最长 12 小时缓存，规则最多滞后半天。
 
-**GitHub Pages（可选）**：Settings → Pages → Source 选 `dist` 分支根目录后，
-用 `https://lanconnor.github.io/Clash-ADBlock-Rules/config.yaml`。
-
 ## 变体一览
 
 ★ = 推荐默认。每份 `config.yaml` 都是完整的 Clash 配置骨架，规则集通过远程 `rule-providers` 引用，
@@ -59,8 +56,8 @@ https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/config.yaml
 | 全局代理 + 去广告 | 特殊规则 | 所有流量走代理，只有广告域名被拦。 | [`raw`](#user-content-copy-proxy-ad-raw) / [`jsDelivr`](#user-content-copy-proxy-ad-jsdelivr) |
 | 仅去广告 | 特殊规则 | 只拦广告，其余全部直连。上游没有兜底规则，这里补了 `MATCH,DIRECT`。 | [`raw`](#user-content-copy-ad-only-raw) / [`jsDelivr`](#user-content-copy-ad-only-jsdelivr) |
 | 综合版 | 特殊规则 | 上游另一套合并规则，黑白名单混合，行为与白名单版接近。 | [`raw`](#user-content-copy-adb-raw) / [`jsDelivr`](#user-content-copy-adb-jsdelivr) |
-| 懒人配置 | 懒人 | 39 条粗粒度规则，不依赖任何外部规则集，体积最小。 | [`raw`](#user-content-copy-lazy-raw) / [`jsDelivr`](#user-content-copy-lazy-jsdelivr) |
-| 懒人配置（含策略组） | 懒人 | 39 条规则 + AI、流媒体、游戏平台、微软谷歌苹果等 17 个独立分流组。 | [`raw`](#user-content-copy-lazy-group-raw) / [`jsDelivr`](#user-content-copy-lazy-group-jsdelivr) |
+| 懒人配置 | 懒人 | 34 条按应用大类划分的 RULE-SET 规则 + GEOIP/兜底，规则清单来自 SynlenceLab（构建时本地化）。 | [`raw`](#user-content-copy-lazy-raw) / [`jsDelivr`](#user-content-copy-lazy-jsdelivr) |
+| 懒人配置（含策略组） | 懒人 | 同上，另含 AI、流媒体、游戏平台、微软谷歌苹果等 17 个独立分流组。 | [`raw`](#user-content-copy-lazy-group-raw) / [`jsDelivr`](#user-content-copy-lazy-group-jsdelivr) |
 
 ### 一键复制订阅地址
 
@@ -320,11 +317,12 @@ dist/
 │   └── ...
 ├── adb/
 │   ├── adblock.yaml       综合版的第 1 段广告规则
-│   └── adblock-2.yaml     综合版的第 2 段广告规则（被代理规则隔开）
-└── rulesets/              需要本地化的第三方清单（如 iab0x00 的 AI 列表）
+│   ├── adblock-2.yaml     综合版的第 2 段广告规则（被代理规则隔开）
+│   └── proxy-2.yaml       综合版独有的代理规则片段（其余 provider 复用其他变体文件）
+└── rulesets/              懒人两个变体引用的 SynlenceLab 清单（构建时本地化，当前 34 份）
 ```
 
-几个数字：广告规则去重后 52886 条、14 个变体、全部产物约 6.2 MB。
+几个数字（随上游每日变化）：广告规则去重后约 5.7 万条、14 个变体、全部产物约 11 MB。
 8 个含广告变体的广告集合完全一致；其中 7 个单段变体共用 `common/adblock.yaml`，
 `adb` 的广告块被代理规则隔成两段，单独成 provider（内容集合相同，只是顺序不同）。
 
@@ -356,8 +354,9 @@ App 会自动下载并保持更新，不用整份配置。
 - 直连（**直连**）：`https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/whitelist-ad/direct.yaml`
 - 代理（**代理**）：`https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/whitelist-ad/proxy.yaml`
 - 直连（第二段，**直连**）：`https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist/whitelist-ad/direct-2.yaml`
+- AppleNews（**代理**）：`https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AppleNews/AppleNews.yaml`
 
-添加顺序就是匹配顺序（广告拦截 → 直连 → 代理 → 直连第二段），
+添加顺序就是匹配顺序（广告拦截 → 直连 → 代理 → 直连第二段 → AppleNews），
 最后在规则方案里补上 `GEOIP,CN,DIRECT`、内网 `IP-CIDR` 直连和 `MATCH,代理` 兜底。
 
 其他变体不要照抄路径：每个变体具体用哪些规则集文件、分别是什么出口策略，
@@ -374,13 +373,11 @@ App 会自动下载并保持更新，不用整份配置。
 
 ## 国内网络访问
 
-`raw.githubusercontent.com` 在国内经常被墙，两个替代：
+`raw.githubusercontent.com` 在国内经常被墙，替代方案：
 
 - **jsDelivr**：把 `raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist`
   换成 `cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist`。
   完整示例：`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist/whitelist-ad/config.yaml`。
-- **GitHub Pages**：Settings → Pages → Source 选 `dist` 分支根目录，
-  之后用 `https://lanconnor.github.io/Clash-ADBlock-Rules/whitelist-ad/config.yaml`。
 
 ## 设计说明
 
@@ -398,7 +395,8 @@ App 会自动下载并保持更新，不用整份配置。
   分段后 Clash 的首条匹配结果与 Shadowrocket 完全一致。
 - **上游 `sr_ad_only.conf` 没有兜底规则**，转换时补了 `MATCH,DIRECT`，否则未匹配流量行为不确定。
 - **第三方规则集**：blackmatrix7 的清单自动换成同仓库的 Clash 版本远程引用（不落库、不再分发）；
-  iab0x00 的 AI 列表没有 Clash 版，构建时抓下来本地化（80 条，包含 `DOMAIN-WILDCARD`）。
+  懒人变体引用的 SynlenceLab 清单没有 Clash 版，构建时抓取并本地化到 `dist/rulesets/`
+  （当前 34 份，AI 列表约 260 条，包含 `DOMAIN-WILDCARD`）。
 - **已知差异**：所有 `IP-CIDR` 统一补 `no-resolve`（内网直连规则需要；代价是广告 IP 规则
   只对直连 IP 生效，不参与域名解析后的匹配）；生成的配置默认开启 IPv6（顶层与 `dns` 段均为
   `ipv6: true`），不跟随上游的 `ipv6 = false`；
