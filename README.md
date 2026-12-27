@@ -359,6 +359,15 @@ App 会自动下载并保持更新，不用整份配置。
 添加顺序就是匹配顺序（广告拦截 → 直连 → 代理 → 直连第二段 → AppleNews），
 最后在规则方案里补上 `GEOIP,CN,DIRECT`、内网 `IP-CIDR` 直连和 `MATCH,代理` 兜底。
 
+ChatGPT 域名要走代理且避免 QUIC（UDP 443）解析到污染地址：在广告拦截之后、其他规则之前，
+依次插入 8 条固定规则——4 条 `AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,openai.com)),REJECT`
+（把 `openai.com` 换成 `chatgpt.com` / `oaistatic.com` / `oaiusercontent.com` 各一条，先拦 QUIC 让 App 回退 TCP），
+再 4 条 `DOMAIN-SUFFIX,openai.com,代理`（同样覆盖上述 4 个后缀，强制走代理组）。
+
+另外「规则集」模式用的是 App 自己的 DNS 设置：请在配置的 DNS 里选「跟随配置 / 自定义」并使用走代理的 DNS
+（与 `config/proxy-provider-example.yaml` 的 `dns` 段一致）。App 默认的自动 DNS（`nameserver: system`）
+在国内会把 ChatGPT 域名解析成污染地址。
+
 其他变体不要照抄路径：每个变体具体用哪些规则集文件、分别是什么出口策略，
 见 `dist/index.json` 里该变体的 `providers` 与 `config.yaml` 的 `rules`（部分变体共用同一份规则集文件）。
 国内拉不动 raw 时，把前缀换成 jsDelivr（`https://cdn.jsdelivr.net/gh/LanConnor/Clash-ADBlock-Rules@dist`）。
@@ -397,6 +406,18 @@ App 会自动下载并保持更新，不用整份配置。
 - **第三方规则集**：blackmatrix7 的清单自动换成同仓库的 Clash 版本远程引用（不落库、不再分发）；
   懒人变体引用的 SynlenceLab 清单没有 Clash 版，构建时抓取并本地化到 `dist/rulesets/`
   （当前 34 份，AI 列表约 260 条，包含 `DOMAIN-WILDCARD`）。
+- **代理兜底变体的 DNS 与 OpenAI 固定规则**：`MATCH` 指向代理组的变体（whitelist-ad、whitelist、
+  cnip-ad、cnip、proxy-ad、lazy、lazy-group）使用「尊重规则」的 DNS 模板——命中 `geosite:cn` 的域名
+  走直连的国内 DoH（alidns / doh.pub），其余域名用 `1.1.1.1` 并借助 `respect-rules: true` 经代理组出站；
+  `direct-nameserver` 让直连出站的域名解析固定走国内 DoH、不依赖代理。这解决 ChatGPT 等应用走
+  QUIC（UDP 443）时，内核必须在本地解析域名、国内 DNS 返回污染地址的问题。同时在广告拦截规则之后
+  注入 8 条固定规则：4 条 `AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,…)),REJECT` 只拦
+  OpenAI 域名的 QUIC（让客户端回退 TCP），4 条 `DOMAIN-SUFFIX,…,代理` 把 `openai.com` /
+  `chatgpt.com` / `oaistatic.com` / `oaiusercontent.com` 明确指向代理组。`MATCH,DIRECT` 的直连兜底
+  变体（banlist*、backcn*、direct-ad、ad-only、adb）DNS 与规则保持原样。
+- **`GEOIP,CN,DIRECT` 保持解析**：不加 `no-resolve`。fake-ip 下域名连接的 `DstIP` 为空，
+  `no-resolve` 会让 GEOIP 对域名永不命中，未列入名单的国内域名会全部落到代理；且 cnip / backcn
+  变体完全依赖 GEOIP 分流。
 - **已知差异**：所有 `IP-CIDR` 统一补 `no-resolve`（内网直连规则需要；代价是广告 IP 规则
   只对直连 IP 生效，不参与域名解析后的匹配）；生成的配置默认开启 IPv6（顶层与 `dns` 段均为
   `ipv6: true`），不跟随上游的 `ipv6 = false`；

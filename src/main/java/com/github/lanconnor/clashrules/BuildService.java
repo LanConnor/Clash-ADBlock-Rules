@@ -153,6 +153,9 @@ public class BuildService {
             boolean ipv6 = true;
 
             Plan plan = planRules(conf.rules(), group);
+            // MATCH 兜底指向代理组的变体才启用新 DNS 模板和 OpenAI 固定规则
+            boolean proxyDefault = plan.items().stream()
+                    .anyMatch(item -> item.kind() == Kind.MATCH && group.equals(item.policy()));
             for (String type : Utils.sortedCopy(plan.dropped().keySet())) {
                 System.out.printf("[!] %s：跳过 %d 条不支持的规则类型 %s%n",
                         variant.id(), plan.dropped().get(type), type);
@@ -207,6 +210,7 @@ public class BuildService {
                     handleRuleset(item, registry, rulesOut, out, base, fetchedRulesets);
                 }
             }
+            rulesOut = Renderer.withOpenAiFixedRules(rulesOut, group, proxyDefault);
 
             if (rulesOut.stream().noneMatch(rule -> rule.startsWith("MATCH,"))) {
                 rulesOut.add("MATCH,DIRECT");
@@ -235,7 +239,7 @@ public class BuildService {
             cfg.add("unified-delay: true");
             cfg.add("external-controller: 127.0.0.1:9090");
             cfg.add("");
-            cfg.add(Renderer.dnsBlock(ipv6));
+            cfg.add(Renderer.dnsBlock(ipv6, proxyDefault));
             cfg.add(Renderer.PROXIES_BLOCK);
             cfg.add(buildGroups(group, customGroups));
             cfg.add("rule-providers:");

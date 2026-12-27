@@ -142,15 +142,17 @@ public class Sr2ClashService {
 
     private void writeInline(Path outDir, String header, boolean ipv6, String group, BuildResult built)
             throws IOException {
+        boolean proxyDefault = isProxyDefault(built.lines(), group);
+        List<String> lines = Renderer.withOpenAiFixedRules(built.lines(), group, proxyDefault);
         StringBuilder sb = new StringBuilder(header);
         sb.append("\nmixed-port: 7890\nallow-lan: false\nmode: rule\nlog-level: info\n");
         sb.append("ipv6: ").append(ipv6 ? "true" : "false").append("\ntcp-concurrent: true\nunified-delay: true\n");
         sb.append("external-controller: 127.0.0.1:9090\n\n");
-        sb.append(Renderer.dnsBlock(ipv6));
+        sb.append(Renderer.dnsBlock(ipv6, proxyDefault));
         sb.append("\n").append(Renderer.SR2CLASH_PROXIES_BLOCK).append("\n");
         sb.append(Renderer.groupsBlock(group, List.of("占位节点"))).append("\n");
         appendRuleProviders(sb, built.providers());
-        appendRules(sb, built.lines());
+        appendRules(sb, lines);
         Path config = outDir.resolve("config.yaml");
         Utils.writeUtf8(config, sb.toString());
         System.out.printf("[+] 已生成 %s (%.1f KB)%n", config, Files.size(config) / 1024.0);
@@ -160,7 +162,7 @@ public class Sr2ClashService {
         rulesOnly.append("#       并保证配置里存在名为 \"").append(group).append("\" 的 proxy-group。\n");
         rulesOnly.append("#       如果只是追加，记得保留原来的 MATCH 行在最后一条。\n\n");
         appendRuleProviders(rulesOnly, built.providers());
-        appendRules(rulesOnly, built.lines());
+        appendRules(rulesOnly, lines);
         Path rulesPath = outDir.resolve("rules-only.yaml");
         Utils.writeUtf8(rulesPath, rulesOnly.toString());
         System.out.printf("[+] 已生成 %s (%.1f KB)%n", rulesPath, Files.size(rulesPath) / 1024.0);
@@ -206,11 +208,14 @@ public class Sr2ClashService {
             }
         }
 
+        boolean proxyDefault = isProxyDefault(rulesOut, group);
+        rulesOut = Renderer.withOpenAiFixedRules(rulesOut, group, proxyDefault);
+
         StringBuilder sb = new StringBuilder(header);
         sb.append("\nmixed-port: 7890\nallow-lan: false\nmode: rule\nlog-level: info\n");
         sb.append("ipv6: ").append(ipv6 ? "true" : "false").append("\ntcp-concurrent: true\nunified-delay: true\n");
         sb.append("external-controller: 127.0.0.1:9090\n\n");
-        sb.append(Renderer.dnsBlock(ipv6)).append("\n").append(Renderer.SR2CLASH_PROXIES_BLOCK).append("\n");
+        sb.append(Renderer.dnsBlock(ipv6, proxyDefault)).append("\n").append(Renderer.SR2CLASH_PROXIES_BLOCK).append("\n");
         sb.append(Renderer.groupsBlock(group, List.of("占位节点"))).append("\n");
         sb.append("rule-providers:\n");
         String remote = trimTrailingSlashes(remoteBase);
@@ -327,6 +332,22 @@ public class Sr2ClashService {
 
     private static String firstNonNull(String first, String second) {
         return first != null ? first : second;
+    }
+
+    /**
+     * 判断规则列表中 MATCH 兜底的策略是否就是代理组（即代理兜底变体）。
+     *
+     * @param lines 规则列表
+     * @param group 代理组名
+     * @return 是否代理兜底
+     */
+    private static boolean isProxyDefault(List<String> lines, String group) {
+        for (String line : lines) {
+            if (line.startsWith("MATCH,")) {
+                return group.equals(line.substring("MATCH,".length()).trim());
+            }
+        }
+        return false;
     }
 
     private static String trimTrailingSlashes(String value) {

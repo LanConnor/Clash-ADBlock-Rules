@@ -27,20 +27,22 @@ dns:
     - '*.local'
     - '+.msftconnecttest.com'
     - '+.msftncsi.com'
+  # 命中 geosite:cn 的域名用直连的国内 DoH；其余域名走 1.1.1.1 并按规则经代理组出站
+  respect-rules: true
   default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
   nameserver:
-    - https://dns.alidns.com/dns-query
-    - https://doh.pub/dns-query
+    - https://1.1.1.1/dns-query
+  nameserver-policy:
+    'geosite:cn':
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
   proxy-server-nameserver:
     - https://dns.alidns.com/dns-query
-  fallback:
-    - https://1.1.1.1/dns-query
-    - https://dns.google/dns-query
-  fallback-filter:
-    geoip: true
-    geoip-code: CN
+  direct-nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
 
 # 改成你自己的机场订阅地址
 proxy-providers:
@@ -106,6 +108,15 @@ rule-providers:
 
 rules:
   - RULE-SET,sr-adblock,REJECT
+  # OpenAI / ChatGPT 固定规则：先拦截 QUIC 让客户端回退 TCP，再强制走代理；必须在广告拦截之后
+  - AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,openai.com)),REJECT
+  - AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,chatgpt.com)),REJECT
+  - AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,oaistatic.com)),REJECT
+  - AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,oaiusercontent.com)),REJECT
+  - DOMAIN-SUFFIX,openai.com,🚀 代理
+  - DOMAIN-SUFFIX,chatgpt.com,🚀 代理
+  - DOMAIN-SUFFIX,oaistatic.com,🚀 代理
+  - DOMAIN-SUFFIX,oaiusercontent.com,🚀 代理
   - RULE-SET,sr-direct,DIRECT
   - RULE-SET,sr-proxy,🚀 代理
   - RULE-SET,sr-direct-2,DIRECT

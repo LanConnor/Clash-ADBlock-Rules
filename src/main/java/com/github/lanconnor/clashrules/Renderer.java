@@ -2,6 +2,7 @@ package com.github.lanconnor.clashrules;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -59,6 +60,45 @@ final class Renderer {
             "    geoip: true",
             "    geoip-code: CN") + "\n";
 
+    /**
+     * 代理兜底变体（MATCH 指向代理组）使用的 DNS 模板。
+     *
+     * <p>命中 geosite:cn 的域名用直连的国内 DoH；其余域名走 1.1.1.1，
+     * 并因 respect-rules 按规则经代理组出站，避免国内 DNS 污染。</p>
+     */
+    private static final String DNS_TEMPLATE_PROXY = String.join("\n",
+            "dns:",
+            "  enable: true",
+            "  ipv6: {{IPV6}}",
+            "  enhanced-mode: fake-ip",
+            "  fake-ip-range: 198.18.0.1/16",
+            "  fake-ip-filter:",
+            "    - '*.lan'",
+            "    - '*.local'",
+            "    - '+.msftconnecttest.com'",
+            "    - '+.msftncsi.com'",
+            "    - 'time.*.com'",
+            "    - 'ntp.*.com'",
+            "  respect-rules: true",
+            "  default-nameserver:",
+            "    - 223.5.5.5",
+            "    - 119.29.29.29",
+            "  nameserver:",
+            "    - https://1.1.1.1/dns-query",
+            "  nameserver-policy:",
+            "    'geosite:cn':",
+            "      - https://dns.alidns.com/dns-query",
+            "      - https://doh.pub/dns-query",
+            "  proxy-server-nameserver:",
+            "    - https://dns.alidns.com/dns-query",
+            "  direct-nameserver:",
+            "    - https://dns.alidns.com/dns-query",
+            "    - https://doh.pub/dns-query") + "\n";
+
+    /** OpenAI / ChatGPT 固定规则涉及的域名后缀，顺序即生成顺序。 */
+    private static final List<String> OPENAI_SUFFIXES = List.of(
+            "openai.com", "chatgpt.com", "oaistatic.com", "oaiusercontent.com");
+
     static final String PROXIES_BLOCK = String.join("\n",
             "proxies:",
             "  # ↓↓↓ 换成你自己的节点，或用 proxy-providers 拉你的机场订阅 ↓↓↓",
@@ -86,13 +126,82 @@ final class Renderer {
     }
 
     /**
-     * 生成 DNS 段，ipv6 与上游 [General] 的开关保持一致。
+     * 生成 DNS 段（原模板）。
      *
      * @param ipv6 是否启用 IPv6
      * @return DNS 段文本
      */
     static String dnsBlock(boolean ipv6) {
-        return DNS_TEMPLATE.replace("{{IPV6}}", ipv6 ? "true" : "false");
+        return dnsBlock(ipv6, false);
+    }
+
+    /**
+     * 生成 DNS 段：代理兜底变体使用尊重规则的新模板，其余变体沿用原模板。
+     *
+     * @param ipv6         是否启用 IPv6
+     * @param proxyDefault 该变体的 MATCH 兜底是否指向代理组
+     * @return DNS 段文本
+     */
+    static String dnsBlock(boolean ipv6, boolean proxyDefault) {
+        String template = proxyDefault ? DNS_TEMPLATE_PROXY : DNS_TEMPLATE;
+        return template.replace("{{IPV6}}", ipv6 ? "true" : "false");
+    }
+
+    /**
+     * 生成 OpenAI / ChatGPT 固定规则：先拦截 QUIC（UDP 443）让客户端回退 TCP，
+     * 再把域名强制指向代理组。
+     *
+     * @param proxyGroup 代理组名
+     * @return 固定规则列表
+     */
+    static List<String> openAiFixedRules(String proxyGroup) {
+        List<String> rules = new ArrayList<>();
+        for (String suffix : OPENAI_SUFFIXES) {
+            rules.add("AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX," + suffix + ")),REJECT");
+        }
+        for (String suffix : OPENAI_SUFFIXES) {
+            rules.add("DOMAIN-SUFFIX," + suffix + "," + proxyGroup);
+        }
+        return rules;
+    }
+
+    /**
+     * 为代理兜底变体插入 OpenAI 固定规则：插在最后一条 REJECT 规则之后，
+     * 避免抢在广告拦截规则之前改变 r.openai.com 等上游语义；没有 REJECT 规则时插在最前。
+     *
+     * @param rules        规则列表
+     * @param proxyGroup   代理组名
+     * @param proxyDefault 是否代理兜底变体
+     * @return 插入固定规则后的规则列表；非代理兜底变体原样返回
+     */
+    static List<String> withOpenAiFixedRules(List<String> rules, String proxyGroup, boolean proxyDefault) {
+        if (!proxyDefault) {
+            return rules;
+        }
+        int insertAt = 0;
+        for (int i = 0; i < rules.size(); i++) {
+            if (isRejectRule(rules.get(i))) {
+                insertAt = i + 1;
+            }
+        }
+        List<String> out = new ArrayList<>(rules);
+        out.addAll(insertAt, openAiFixedRules(proxyGroup));
+        return out;
+    }
+
+    /**
+     * 判断一条规则是否为 REJECT 策略。
+     *
+     * @param rule Clash 规则文本
+     * @return 是否 REJECT
+     */
+    private static boolean isRejectRule(String rule) {
+        for (String part : rule.split(",")) {
+            if ("REJECT".equals(part.trim())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

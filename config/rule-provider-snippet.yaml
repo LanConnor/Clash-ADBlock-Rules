@@ -51,6 +51,15 @@ rule-providers:
 #    代理组名如果不是「🚀 代理」，改成你自己配置里的组名
 rules:
   - RULE-SET,sr-adblock,REJECT
+  # OpenAI / ChatGPT 固定规则：先拦截 QUIC 让客户端回退 TCP，再强制走代理；必须在广告拦截之后
+  - AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,openai.com)),REJECT
+  - AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,chatgpt.com)),REJECT
+  - AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,oaistatic.com)),REJECT
+  - AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,oaiusercontent.com)),REJECT
+  - DOMAIN-SUFFIX,openai.com,🚀 代理
+  - DOMAIN-SUFFIX,chatgpt.com,🚀 代理
+  - DOMAIN-SUFFIX,oaistatic.com,🚀 代理
+  - DOMAIN-SUFFIX,oaiusercontent.com,🚀 代理
   - RULE-SET,sr-direct,DIRECT
   - RULE-SET,sr-proxy,🚀 代理
   - RULE-SET,sr-direct-2,DIRECT

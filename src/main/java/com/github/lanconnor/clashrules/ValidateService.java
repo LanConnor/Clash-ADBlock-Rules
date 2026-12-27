@@ -26,10 +26,11 @@ import java.util.stream.Stream;
 @Component
 public class ValidateService {
 
+    /** 允许的规则类型；AND 用于 OpenAI QUIC 拦截这类逻辑组合规则。 */
     private static final Set<String> ALLOWED = Set.of(
             "DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "DOMAIN-REGEX", "DOMAIN-WILDCARD",
             "GEOIP", "IP-CIDR", "IP-CIDR6", "SRC-IP-CIDR", "DST-PORT", "SRC-PORT",
-            "PROCESS-NAME", "RULE-SET", "MATCH", "GEOSITE");
+            "PROCESS-NAME", "RULE-SET", "MATCH", "GEOSITE", "AND");
 
     private record RuleKey(String type, String value) {
     }
