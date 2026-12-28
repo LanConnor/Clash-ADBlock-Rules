@@ -171,6 +171,16 @@ public class ValidateService {
             }
         }
 
+        if (confDir != null) {
+            // 上游 conf 存在时，对应变体必须已生成产物，防止某个变体被静默跳过仍通过体检
+            for (Variants.Entry variant : Variants.ALL) {
+                if (Files.exists(confDir.resolve(variant.file()))
+                        && !Files.exists(build.resolve(variant.id()).resolve("config.yaml"))) {
+                    errors.add(variant.id() + " 缺少生成的配置（上游 conf 存在但 build 下没有产物）");
+                }
+            }
+        }
+
         int checked = confDir != null ? checkOrder(build, confDir, errors) : 0;
         System.out.printf("配置 %d 份 / 规则集 %d 份（%d 条）/ 顺序校验 %d 个变体 / 错误 %d 个%n",
                 configCount, payloadCount, entryCount, checked, errors.size());

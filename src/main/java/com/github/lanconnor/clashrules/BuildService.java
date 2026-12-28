@@ -140,13 +140,18 @@ public class BuildService {
             }
             Path confPath = confDir.resolve(variant.file());
             if (!Files.exists(confPath)) {
+                if (wanted.isEmpty()) {
+                    // 全量构建缺任何变体都视为失败，避免残缺产物被发布
+                    throw new IllegalStateException("缺少上游变体文件: " + confPath);
+                }
                 System.out.println("[!] 跳过 " + variant.id() + "：缺少 " + variant.file());
                 continue;
             }
             ConfParser.Conf conf = ConfParser.parse(Utils.readUtf8(confPath));
             if (conf.rules().isEmpty()) {
-                System.out.println("[!] 跳过 " + variant.id() + "：没解析到规则");
-                continue;
+                // 上游可能提交了 CDN 错误页等非配置内容，继续构建会静默丢掉整个变体
+                throw new IllegalStateException(
+                        "上游变体 " + variant.file() + " 没解析到规则（文件可能不是有效的 [Rule] 配置）");
             }
             // 上游 [General] 默认 ipv6 = false；本仓库生成的配置统一默认开启 IPv6
             boolean ipv6 = true;
