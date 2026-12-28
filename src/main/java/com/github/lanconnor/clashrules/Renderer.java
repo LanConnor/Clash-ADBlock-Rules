@@ -166,6 +166,20 @@ final class Renderer {
     }
 
     /**
+     * 生成 OpenAI / ChatGPT 代理规则：把 4 个域名后缀强制指向代理组。
+     *
+     * @param proxyGroup 代理组名
+     * @return 代理规则列表
+     */
+    static List<String> openAiProxyRules(String proxyGroup) {
+        List<String> rules = new ArrayList<>();
+        for (String suffix : OPENAI_SUFFIXES) {
+            rules.add("DOMAIN-SUFFIX," + suffix + "," + proxyGroup);
+        }
+        return rules;
+    }
+
+    /**
      * 为代理兜底变体插入 OpenAI 固定规则：插在最后一条 REJECT 规则之后，
      * 避免抢在广告拦截规则之前改变 r.openai.com 等上游语义；没有 REJECT 规则时插在最前。
      *
@@ -178,6 +192,29 @@ final class Renderer {
         if (!proxyDefault) {
             return rules;
         }
+        return insertAfterLastReject(rules, openAiFixedRules(proxyGroup));
+    }
+
+    /**
+     * 为需要代理 OpenAI 的直连兜底变体（banlist 系列）插入 4 条 OpenAI 代理规则，
+     * 位置规则与 {@link #withOpenAiFixedRules} 相同。
+     *
+     * @param rules      规则列表
+     * @param proxyGroup 代理组名
+     * @return 插入代理规则后的规则列表
+     */
+    static List<String> withOpenAiProxyRules(List<String> rules, String proxyGroup) {
+        return insertAfterLastReject(rules, openAiProxyRules(proxyGroup));
+    }
+
+    /**
+     * 把给定规则插在最后一条 REJECT 规则之后，没有 REJECT 规则时插在最前。
+     *
+     * @param rules     原规则列表
+     * @param additions 要插入的规则
+     * @return 新规则列表
+     */
+    private static List<String> insertAfterLastReject(List<String> rules, List<String> additions) {
         int insertAt = 0;
         for (int i = 0; i < rules.size(); i++) {
             if (isRejectRule(rules.get(i))) {
@@ -185,7 +222,7 @@ final class Renderer {
             }
         }
         List<String> out = new ArrayList<>(rules);
-        out.addAll(insertAt, openAiFixedRules(proxyGroup));
+        out.addAll(insertAt, additions);
         return out;
     }
 

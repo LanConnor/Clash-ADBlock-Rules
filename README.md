@@ -377,7 +377,7 @@ ChatGPT 域名要走代理且避免 QUIC（UDP 443）解析到污染地址：在
 - `main` = 代码与工作流，`dist` = 构建产物（永远只有 1 个提交）。
 - GitHub Actions 每天 UTC 23:30 自动跑，也可在 Actions 页面手动 Run workflow。
 - 工作流自带体检（`java -jar target/clash-rules.jar validate build confs`）：规则类型、provider 声明、
-  策略引用、MATCH 兜底、provider 缓存路径唯一性，并逐变体校验「首条匹配」语义与上游一致；
+  策略引用、MATCH 兜底、provider 缓存路径唯一性、本地 provider 文件存在性，并逐变体校验「首条匹配」语义与上游一致；
   任何一项不对就直接失败，不会把坏配置推到线上。
 
 ## 国内网络访问
@@ -391,8 +391,8 @@ ChatGPT 域名要走代理且避免 QUIC（UDP 443）解析到污染地址：在
 ## 设计说明
 
 - **`dist` 分支永远只有一个提交**。每次重建孤儿分支再 force-push，仓库体积不随天数增长，
-  raw 地址保持稳定；内容没变化时直接跳过推送（`index.json` 里不写时间戳，
-  构建时间只记在 `meta.json`，因此内容不变时 `content_hash` 不变）。
+  raw 地址保持稳定；内容没变化时直接跳过推送（配置头部与 `index.json` 都不写构建时间，
+  上游构建时间只记在 `meta.json` 且不参与 `content_hash`，因此内容不变时 `content_hash` 不变）。
 - **规则顺序严格保留**：转换时按上游原始顺序，把连续的同策略规则切成片段，每个片段一个
   provider，`RULE-SET` 按原顺序排列。不能按 REJECT / DIRECT / PROXY 分桶后重排：
   上游白名单文件的 direct 与 proxy 是交错的（`direct 101 条 → proxy 389 条 → direct 280 条`），
@@ -413,8 +413,11 @@ ChatGPT 域名要走代理且避免 QUIC（UDP 443）解析到污染地址：在
   QUIC（UDP 443）时，内核必须在本地解析域名、国内 DNS 返回污染地址的问题。同时在广告拦截规则之后
   注入 8 条固定规则：4 条 `AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,…)),REJECT` 只拦
   OpenAI 域名的 QUIC（让客户端回退 TCP），4 条 `DOMAIN-SUFFIX,…,代理` 把 `openai.com` /
-  `chatgpt.com` / `oaistatic.com` / `oaiusercontent.com` 明确指向代理组。`MATCH,DIRECT` 的直连兜底
-  变体（banlist*、backcn*、direct-ad、ad-only、adb）DNS 与规则保持原样。
+  `chatgpt.com` / `oaistatic.com` / `oaiusercontent.com` 明确指向代理组；lazy-group 有自定义 `AI` 组时
+  这 4 条指向 `AI` 组，不绕过用户的分组选择。`banlist` / `banlist-ad`（`MATCH,DIRECT`）只额外注入
+  4 条 `DOMAIN-SUFFIX,…,代理`（不带 QUIC 拦截），补齐 GFWList 未收录的 `oaistatic.com` 等域名；
+  其余直连兜底变体（backcn*、direct-ad、ad-only、adb）DNS 与规则保持原样。注意 `geosite:cn` 策略
+  需要 GeoSite 数据库：Clash-Client 自带 `GeoSite.dat`，缺少 GeoSite 数据的内核会直接加载配置失败。
 - **`GEOIP,CN,DIRECT` 保持解析**：不加 `no-resolve`。fake-ip 下域名连接的 `DstIP` 为空，
   `no-resolve` 会让 GEOIP 对域名永不命中，未列入名单的国内域名会全部落到代理；且 cnip / backcn
   变体完全依赖 GEOIP 分流。
@@ -436,12 +439,12 @@ done
 mvn -q -B -DskipTests package
 java -jar target/clash-rules.jar build --conf-dir confs --out build \
   --remote-base https://raw.githubusercontent.com/LanConnor/Clash-ADBlock-Rules/dist
-java -jar target/clash-rules.jar meta build
+java -jar target/clash-rules.jar meta build confs
 java -jar target/clash-rules.jar validate build confs
 ```
 
 工程使用 Spring Boot 4.2 + JDK 21，入口是 `target/clash-rules.jar`，子命令：
-`build`（批量转换）、`sr2clash`（单文件转换）、`meta`（生成指纹）、
+`build`（批量转换）、`sr2clash`（单文件转换）、`meta`（生成指纹；第二个参数传 `confs` 时把上游构建时间记入 `meta.json`）、
 `validate`（体检 + 顺序等价校验）、`summary`（运行摘要）。
 
 > 环境要求：JDK 21、Maven 3.9+。迁移后的 Java 产物与之前的 Python 版本逐字节一致。

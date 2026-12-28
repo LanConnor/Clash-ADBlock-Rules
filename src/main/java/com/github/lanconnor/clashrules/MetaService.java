@@ -2,6 +2,7 @@ package com.github.lanconnor.clashrules;
 
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,12 +30,13 @@ public class MetaService {
     /**
      * 执行 meta 子命令。
      *
-     * @param args 命令行参数
+     * @param args 命令行参数：build 目录，可选上游 conf 目录（用于读取上游构建时间，只写入 meta.json）
      * @return 退出码
      * @throws Exception 构建失败
      */
     public int run(String[] args) throws Exception {
         Path build = Path.of(args.length > 0 ? args[0] : "build");
+        Path confDir = args.length > 1 ? Path.of(args[1]) : null;
         List<Path> paths = new ArrayList<>();
         try (Stream<Path> stream = Files.walk(build)) {
             stream.filter(Files::isRegularFile)
@@ -57,12 +59,11 @@ public class MetaService {
         }
         String contentHash = HexFormat.of().formatHex(combined.digest());
 
-        String upstreamTime = "";
+        String upstreamTime = readUpstreamBuildTime(confDir);
         int adblockEntries = 0;
         Path indexPath = build.resolve("index.json");
         if (Files.exists(indexPath)) {
             Map<String, Object> index = YamlSupport.loadMap(indexPath);
-            upstreamTime = String.valueOf(index.getOrDefault("upstream_build_time", ""));
             if (index.get("common") instanceof Map<?, ?> common
                     && common.get("adblock") instanceof Map<?, ?> adblock
                     && adblock.get("entries") instanceof Number entries) {
@@ -83,6 +84,34 @@ public class MetaService {
         System.out.println("content_hash = " + contentHash);
         System.out.printf("files = %d, bytes = %.1f MB%n", files.size(), totalBytes / 1048576.0);
         return 0;
+    }
+
+    /**
+     * 从上游 conf 目录读取构建时间（取第一个能解析出时间的变体）。
+     * 只写入 meta.json，不进入 content_hash，避免上游仅重建时间变化时触发无意义推送。
+     *
+     * @param confDir 上游 conf 目录，可为 null
+     * @return 上游构建时间，读不到时返回空串
+     */
+    private static String readUpstreamBuildTime(Path confDir) {
+        if (confDir == null) {
+            return "";
+        }
+        for (Variants.Entry variant : Variants.ALL) {
+            Path confPath = confDir.resolve(variant.file());
+            if (!Files.exists(confPath)) {
+                continue;
+            }
+            try {
+                String buildTime = ConfParser.parse(Utils.readUtf8(confPath)).buildTime();
+                if (!buildTime.isEmpty()) {
+                    return buildTime;
+                }
+            } catch (IOException e) {
+                // 单个变体读取失败时继续尝试下一个变体
+            }
+        }
+        return "";
     }
 
     private static String relative(Path root, Path path) {

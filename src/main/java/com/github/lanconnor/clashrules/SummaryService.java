@@ -2,6 +2,7 @@ package com.github.lanconnor.clashrules;
 
 import org.springframework.stereotype.Component;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -44,8 +45,18 @@ public class SummaryService {
                 && common.get("adblock") instanceof Map<?, ?> adblock) {
             adblockEntries = adblock.get("entries");
         }
+        // 上游构建时间只记在 meta.json（index.json 不再携带），找不到时回退旧字段
+        String upstreamTime = "";
+        Path metaPath = path.resolveSibling("meta.json");
+        if (Files.exists(metaPath)) {
+            Map<String, Object> meta = YamlSupport.loadMap(metaPath);
+            upstreamTime = String.valueOf(meta.getOrDefault("upstream_build_time", ""));
+        }
+        if (upstreamTime.isEmpty()) {
+            upstreamTime = String.valueOf(index.getOrDefault("upstream_build_time", ""));
+        }
         System.out.printf("上游构建时间：%s ｜ 变体数：%d ｜ 去重前广告规则：%s 条%n",
-                index.getOrDefault("upstream_build_time", "?"), variants.size(),
+                upstreamTime.isEmpty() ? "?" : upstreamTime, variants.size(),
                 adblockEntries == null ? "?" : adblockEntries);
         return 0;
     }

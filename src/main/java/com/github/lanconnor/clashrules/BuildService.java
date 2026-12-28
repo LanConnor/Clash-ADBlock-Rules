@@ -32,6 +32,9 @@ public class BuildService {
     /** 片段内规则数不超过该值时直接内联。 */
     private static final int INLINE_CHUNK_LIMIT = 60;
 
+    /** 直连兜底但仍需给 OpenAI 域名补 4 条代理规则的变体（GFWList 未收录 oaistatic.com 等域名）。 */
+    private static final Set<String> BANLIST_OPENAI_VARIANTS = Set.of("banlist", "banlist-ad");
+
     private static final Pattern CLASH_RULESET_URL = Pattern.compile(
             "(https://raw\\.githubusercontent\\.com/blackmatrix7/ios_rule_script)/([^/]+)"
                     + "/rule/(?:Shadowrocket|QuantumultX)/([^/]+)/[^/]+$");
@@ -127,7 +130,6 @@ public class BuildService {
 
         Map<String, String> setRegistry = new LinkedHashMap<>();
         Set<String> fetchedRulesets = new HashSet<>();
-        String upstreamTime = "";
         List<String> adReference = null;
         List<String> adBlockEntries = null;
         int commonAdUsers = 0;
@@ -142,9 +144,6 @@ public class BuildService {
                 continue;
             }
             ConfParser.Conf conf = ConfParser.parse(Utils.readUtf8(confPath));
-            if (upstreamTime.isEmpty() && !conf.buildTime().isEmpty()) {
-                upstreamTime = conf.buildTime();
-            }
             if (conf.rules().isEmpty()) {
                 System.out.println("[!] 跳过 " + variant.id() + "：没解析到规则");
                 continue;
@@ -156,6 +155,8 @@ public class BuildService {
             // MATCH 兜底指向代理组的变体才启用新 DNS 模板和 OpenAI 固定规则
             boolean proxyDefault = plan.items().stream()
                     .anyMatch(item -> item.kind() == Kind.MATCH && group.equals(item.policy()));
+            // 存在自定义 AI 组（lazy-group）时，OpenAI 固定规则指向 AI 组，避免绕过用户的分组选择
+            String openaiGroup = plan.customs().contains("AI") ? "AI" : group;
             for (String type : Utils.sortedCopy(plan.dropped().keySet())) {
                 System.out.printf("[!] %s：跳过 %d 条不支持的规则类型 %s%n",
                         variant.id(), plan.dropped().get(type), type);
@@ -210,7 +211,10 @@ public class BuildService {
                     handleRuleset(item, registry, rulesOut, out, base, fetchedRulesets);
                 }
             }
-            rulesOut = Renderer.withOpenAiFixedRules(rulesOut, group, proxyDefault);
+            rulesOut = Renderer.withOpenAiFixedRules(rulesOut, openaiGroup, proxyDefault);
+            if (!proxyDefault && BANLIST_OPENAI_VARIANTS.contains(variant.id())) {
+                rulesOut = Renderer.withOpenAiProxyRules(rulesOut, group);
+            }
 
             if (rulesOut.stream().noneMatch(rule -> rule.startsWith("MATCH,"))) {
                 rulesOut.add("MATCH,DIRECT");
@@ -226,7 +230,7 @@ public class BuildService {
             cfg.add("# ============================================================");
             cfg.add("# " + variant.name() + "（变体 id: " + variant.id() + "）");
             cfg.add("# " + variant.description());
-            cfg.add("# 上游: " + variant.file() + "   构建时间: " + (upstreamTime.isEmpty() ? "unknown" : upstreamTime));
+            cfg.add("# 上游: " + variant.file());
             cfg.add("# 规则: REJECT " + reject + " / DIRECT " + direct + " / 代理 " + proxy + " / 其他 " + other);
             cfg.add("# ============================================================");
             cfg.add("");
@@ -305,7 +309,6 @@ public class BuildService {
             System.out.println("[+] 根目录 config.yaml = whitelist-ad（默认推荐）");
         }
 
-        index.put("upstream_build_time", upstreamTime);
         Utils.writeUtf8(out.resolve("index.json"), JsonWriter.write(index));
         System.out.printf("[+] index.json 已生成（%d 个变体）%n", variantsJson.size());
         return 0;
@@ -382,9 +385,11 @@ public class BuildService {
                 for (String type : Utils.sortedCopy(localDropped.keySet())) {
                     System.out.printf("    ! 跳过 %d 条不支持的规则类型: %s%n", localDropped.get(type), type);
                 }
-            } catch (IOException | InterruptedException e) {
-                System.out.printf("    ! 抓取失败 %s: %s%n", url, e.getMessage());
-                return;
+            } catch (IOException e) {
+                throw new IOException("抓取规则集失败 " + url + ": " + e, e);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IOException("抓取规则集被中断 " + url, e);
             }
         }
         rulesOut.add("RULE-SET," + registry.register("rs-" + slug, base + "/rulesets/" + fileName)

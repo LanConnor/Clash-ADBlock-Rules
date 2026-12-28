@@ -126,6 +126,12 @@ public class ValidateService {
                 if (owner != null) {
                     errors.add(relative + " provider 缓存 path 重复: " + cachePath + " (" + owner + " / " + name + ")");
                 }
+                // 本仓库产物必须是本地文件（远程第三方清单除外），抓取失败留下的空洞在这里报错
+                String url = stringValue(definition, "url");
+                if (!url.isEmpty() && !url.contains("blackmatrix7/ios_rule_script")
+                        && localProviderFile(build, url) == null) {
+                    errors.add(relative + " provider 本地文件缺失: " + name + " -> " + url);
+                }
             }
             for (Object ruleValue : rules) {
                 String rule = String.valueOf(ruleValue);

@@ -78,7 +78,7 @@ jobs:
           java -jar target/clash-rules.jar build --conf-dir confs --out build \
             --group "$GROUP" \
             --remote-base "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/dist"
-          java -jar target/clash-rules.jar meta build
+          java -jar target/clash-rules.jar meta build confs
           # 第二个参数 confs 让体检额外逐变体校验「首条匹配」与上游是否一致
           java -jar target/clash-rules.jar validate build confs
           echo "产物 $(du -sh build | cut -f1)"
