@@ -93,11 +93,18 @@ jobs:
                 break
               fi
             done
-            if [ -z "$fallback" ]; then
-              echo "拉取上游失败: $f（当前内容与最近 10 个提交均无有效 [Rule] 配置）" >&2
-              exit 1
+            if [ -n "$fallback" ]; then
+              echo "::warning::$f 上游当前内容无效，已回退到上游提交 $fallback"
+              continue
             fi
-            echo "::warning::$f 上游当前内容无效，已回退到上游提交 $fallback"
+            # 历史也回退不到时使用仓库内兜底快照（如上游 nightly 把 CDN 错误页提交进仓库时应急）
+            if [ -f "config/upstream-fallback/$f" ] && grep -q '^\[Rule\]' "config/upstream-fallback/$f"; then
+              cp "config/upstream-fallback/$f" "confs/$f"
+              echo "::warning::$f 上游当前内容无效且无有效历史提交，已使用仓库内兜底快照 config/upstream-fallback/$f"
+              continue
+            fi
+            echo "拉取上游失败: $f（当前内容、最近 10 个提交与仓库兜底快照均无效）" >&2
+            exit 1
           done
           echo "下载 $(ls confs | wc -l) 个文件，共 $(du -sh confs | cut -f1)"
           grep -m1 -i 'build time' confs/sr_top500_whitelist_ad.conf || true
