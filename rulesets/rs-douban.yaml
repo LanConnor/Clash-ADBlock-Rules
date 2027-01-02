@@ -1,0 +1,6 @@
+# douban（本地化）
+# 3 条规则，供 Clash rule-provider 使用（behavior: classical）
+payload:
+  - 'DOMAIN-SUFFIX,douban.com'
+  - 'DOMAIN-SUFFIX,douban.fm'
+  - 'DOMAIN-SUFFIX,doubanio.com'
